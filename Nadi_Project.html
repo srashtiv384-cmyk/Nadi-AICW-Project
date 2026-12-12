@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nadi – River-Health Dashboard (Prototype)</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f4f8fb;--card:#fff;--ink:#14263a;--mut:#5b6b7b;--line:#dbe5ee;--brand:#1b6fb5;--brand2:#0e9f8e;--warn:#e0892b;--bad:#d64545;--ok:#2e9e5b;--water:#cfe8f7;--land:#eef3e6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a24;--card:#17252f;--ink:#e6eef5;--mut:#93a5b5;--line:#27394a;--brand:#5aa9e6;--brand2:#3cc4b2;--water:#1d3b52;--land:#1a2a24}}
+:root[data-theme="dark"]{--bg:#0f1a24;--card:#17252f;--ink:#e6eef5;--mut:#93a5b5;--line:#27394a;--brand:#5aa9e6;--brand2:#3cc4b2;--water:#1d3b52;--land:#1a2a24}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*:before,*:after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:14px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+h1{font-size:22px;margin:0}h1 span{color:var(--brand)}
+.tag{font-size:12px;color:var(--mut);border:1px solid var(--line);border-radius:99px;padding:2px 10px}
+h2{font-size:15px;margin:0 0 8px}
+.grid{display:grid;gap:12px;margin-top:12px}
+.kpis{grid-template-columns:repeat(2,1fr)}
+.two{grid-template-columns:1fr}
+@media(min-width:760px){.kpis{grid-template-columns:repeat(4,1fr)}.two{grid-template-columns:1.3fr 1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.kpi b{display:block;font-size:26px}.kpi small{color:var(--mut)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+svg{width:100%;height:auto;display:block}
+.hot{cursor:pointer}
+.bar{display:grid;grid-template-columns:110px 1fr 28px;gap:8px;align-items:center;margin:6px 0;font-size:13px}
+.bar i{display:block;height:12px;border-radius:6px;background:var(--brand2)}
+.pill{font-size:11px;border-radius:99px;padding:1px 8px;color:#fff;white-space:nowrap}
+.sev-High{background:var(--bad)}.sev-Medium{background:var(--warn)}.sev-Low{background:var(--ok)}
+.row{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
+.row:first-of-type{border-top:0}.row small{color:var(--mut);display:block}
+.detail{font-size:14px}.detail p{margin:4px 0}
+.alt{background:var(--bg);border-radius:10px;padding:8px;margin-top:8px;font-size:13px}
+form{display:grid;gap:8px;grid-template-columns:1fr 1fr}
+select,button.go{font:inherit;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+button.go{grid-column:1/-1;background:var(--brand2);border-color:var(--brand2);color:#fff;font-weight:600;cursor:pointer}
+.sum{font-size:14px;white-space:pre-line}
+.note{font-size:12px;color:var(--mut);margin-top:12px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1><span>Nadi</span> River-Health Dashboard</h1><span class="tag">Prototype · sample data</span></header>
+
+<div class="chips" id="chips" role="group" aria-label="Filter by waste type"></div>
+
+<div class="grid kpis">
+<div class="card kpi"><small>Reports</small><b id="k1">0</b></div>
+<div class="card kpi"><small>Hotspots</small><b id="k2">0</b></div>
+<div class="card kpi"><small>Clean-ups recorded</small><b id="k3">0</b></div>
+<div class="card kpi"><small>Verified by coordinator</small><b id="k4">0%</b></div>
+</div>
+
+<div class="grid two">
+<div class="card"><h2>Hotspot map – pilot river stretch</h2>
+<svg id="map" viewBox="0 0 400 260" role="img" aria-label="Map of hotspots along the river">
+<rect width="400" height="260" rx="10" fill="var(--land)"/>
+<path d="M-10 70 C80 30 130 130 200 120 S320 60 410 150 L410 200 C320 120 260 190 200 170 S70 90 -10 120Z" fill="var(--water)"/>
+<g id="dots"></g></svg>
+<small style="color:var(--mut)">Tap a circle to see details. Bigger circle = more reports.</small></div>
+<div class="card detail" id="detail"></div>
+</div>
+
+<div class="grid two">
+<div class="card"><h2>Waste types</h2><div id="bars"></div></div>
+<div class="card"><h2>Monthly river-health summary</h2><div class="sum" id="sum"></div></div>
+</div>
+
+<div class="grid two">
+<div class="card"><h2>Recent reports</h2><div id="list"></div></div>
+<div class="card"><h2>Add a report (demo)</h2>
+<form id="f">
+<select id="fh" aria-label="Hotspot"></select>
+<select id="fw" aria-label="Waste type"></select>
+<select id="fs" aria-label="Severity"><option>Low</option><option>Medium</option><option>High</option></select>
+<select id="fp" aria-label="Photo"><option>Photo attached</option></select>
+<button class="go" type="submit">Send report</button></form>
+<small style="color:var(--mut)">New reports show as “Pending review” until a coordinator checks them.</small></div>
+</div>
+<p class="note">Prototype for the Nadi project. All numbers and places are made-up sample data.</p>
+</div>
+
+<script>
+var W=["Plastic bottles","Packaging","Sanitary waste","Textiles","Organic","Mixed"];
+var ALT={"Plastic bottles":["Refill stations and steel or glass bottles","Self-help group refill kiosk"],
+"Packaging":["Cloth and jute bags, compostable plates","Women’s jute-bag group"],
+"Sanitary waste":["Reusable menstrual products and safe disposal bins","Local health worker network"],
+"Textiles":["Cloth-bag making from old cloth","Tailoring cooperative"],
+"Organic":["Community composting pit","Panchayat compost unit"],
+"Mixed":["Segregation bins at the ghat","Panchayat and volunteers"]};
+var H=[{n:"Old bridge",x:70,y:80,w:"Packaging",c:14,s:"High"},{n:"Temple ghat",x:150,y:120,w:"Plastic bottles",c:11,s:"High"},
+{n:"Market drain",x:230,y:135,w:"Mixed",c:9,s:"Medium"},{n:"Washing ghat",x:300,y:110,w:"Textiles",c:6,s:"Medium"},
+{n:"Village steps",x:345,y:165,w:"Sanitary waste",c:5,s:"Low"},{n:"Farm outlet",x:110,y:175,w:"Organic",c:3,s:"Low"}];
+var R=[["Old bridge","Packaging","High","Verified","2 days ago"],["Temple ghat","Plastic bottles","High","Verified","3 days ago"],
+["Market drain","Mixed","Medium","Verified","4 days ago"],["Washing ghat","Textiles","Medium","Pending review","5 days ago"],
+["Village steps","Sanitary waste","Low","Verified","6 days ago"]];
+var CLEAN=3,filter="All";
+var $=function(i){return document.getElementById(i)};
+var sel=H[0];
+function vis(){return H.filter(function(h){return filter==="All"||h.w===filter})}
+function chips(){
+ $("chips").innerHTML="";
+ ["All"].concat(W).forEach(function(w){var b=document.createElement("button");b.className="chip";b.textContent=w;
+ b.setAttribute("aria-pressed",w===filter);b.onclick=function(){filter=w;var v=vis();if(v.length&&v.indexOf(sel)<0)sel=v[0];draw()};$("chips").appendChild(b)})}
+function draw(){
+ chips();var v=vis();var tot=v.reduce(function(a,h){return a+h.c},0);
+ var rv=R.filter(function(r){return filter==="All"||r[1]===filter});
+ var ver=rv.length?Math.round(rv.filter(function(r){return r[3]==="Verified"}).length/rv.length*100):0;
+ $("k1").textContent=tot;$("k2").textContent=v.length;$("k3").textContent=CLEAN;$("k4").textContent=ver+"%";
+ var d="";v.forEach(function(h,i){var r=8+h.c*1.4,col=h.s==="High"?"var(--bad)":h.s==="Medium"?"var(--warn)":"var(--ok)";
+ d+='<g class="hot" tabindex="0" role="button" aria-label="'+h.n+', '+h.c+' reports" data-i="'+H.indexOf(h)+'"><circle cx="'+h.x+'" cy="'+h.y+'" r="'+r+'" fill="'+col+'" fill-opacity=".35" stroke="'+col+'" stroke-width="'+(h===sel?3:1.5)+'"/><text x="'+h.x+'" y="'+(h.y+4)+'" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">'+h.c+'</text><text x="'+h.x+'" y="'+(h.y+r+12)+'" text-anchor="middle" font-size="9" fill="var(--ink)">'+h.n+'</text></g>'});
+ $("dots").innerHTML=d;
+ Array.prototype.forEach.call(document.querySelectorAll(".hot"),function(g){var f=function(){sel=H[+g.dataset.i];draw()};g.onclick=f;g.onkeydown=function(e){if(e.key==="Enter")f()}});
+ var cnt={};W.forEach(function(w){cnt[w]=0});H.forEach(function(h){cnt[h.w]+=h.c});
+ var mx=Math.max.apply(null,W.map(function(w){return cnt[w]}));
+ $("bars").innerHTML=W.map(function(w){return '<div class="bar"><span>'+w+'</span><span><i style="width:'+(cnt[w]/mx*100)+'%"></i></span><b>'+cnt[w]+'</b></div>'}).join("");
+ var s=sel,a=ALT[s.w];
+ $("detail").innerHTML='<h2>'+s.n+'</h2><p><span class="pill sev-'+s.s+'">'+s.s+' severity</span></p><p><b>'+s.c+'</b> reports · mostly <b>'+s.w.toLowerCase()+'</b></p><div class="alt"><b>Suggested alternative</b><br>'+a[0]+'<br><small style="color:var(--mut)">Nearest source: '+a[1]+'</small></div><p style="font-size:12px;color:var(--mut)">AI suggests the label; a person confirms it.</p>';
+ var top=H.slice().sort(function(a,b){return b.c-a.c})[0];
+ $("sum").textContent="This month: "+H.reduce(function(a,h){return a+h.c},0)+" reports across "+H.length+" hotspots.\nWorst stretch: "+top.n+" ("+top.c+" reports, mostly "+top.w.toLowerCase()+").\nMost common waste: "+W.slice().sort(function(a,b){return cnt[b]-cnt[a]})[0].toLowerCase()+".\n"+CLEAN+" clean-ups recorded with before/after photos.";
+ $("list").innerHTML=rv.map(function(r){return '<div class="row"><div><b>'+r[0]+'</b> · '+r[1]+'<small>'+r[4]+' · '+r[3]+'</small></div><span class="pill sev-'+r[2]+'">'+r[2]+'</span></div>'}).join("")||'<small>No reports for this filter.</small>';
+}
+H.forEach(function(h,i){$("fh").innerHTML+='<option value="'+i+'">'+h.n+'</option>'});
+W.forEach(function(w){$("fw").innerHTML+='<option>'+w+'</option>'});
+$("f").onsubmit=function(e){e.preventDefault();var h=H[+$("fh").value],w=$("fw").value;
+ if(h.w===w)h.c++;else h.c++;
+ R.unshift([h.n,w,$("fs").value,"Pending review","just now"]);if(R.length>8)R.pop();sel=h;draw()};
+draw();
+</script>
+</body>
+</html>
